@@ -2,10 +2,10 @@ import Link from 'next/link'
 
 const announcements = [
   {
-    highlight: 'Black Friday is here',
-    rest: 'up to 50% off',
-    href: '/shop',
-    cta: 'Shop now',
+    highlight: 'Christmas Combos are here',
+    rest: 'Gift a brighter smile this Christmas',
+    href: '/christmas-combos',
+    cta: 'Shop combos',
   },
 ] as const
 
@@ -67,7 +67,7 @@ export function AnnouncementBar() {
     <div
       className="overflow-hidden border-b border-neutral-800 bg-neutral-950 py-3"
       role="region"
-      aria-label="Black Friday promotion"
+      aria-label="Christmas Combos promotion"
     >
       <p className="sr-only">{srText}</p>
       <p className="hidden justify-center px-4 font-nav motion-reduce:flex">

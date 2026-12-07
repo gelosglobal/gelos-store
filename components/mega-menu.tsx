@@ -37,6 +37,7 @@ function bundlePreviewItems(
 ): MegaMenuPreviewItem[] {
   return bundles
     .filter((bundle) => bundle.active && bundle.productIds.length > 0)
+    .filter((bundle) => (bundle.badge ?? '').trim().toLowerCase() !== 'christmas')
     .filter(
       (bundle) =>
         getResolvableBundleProductIds(bundle.productIds, products).length > 0,

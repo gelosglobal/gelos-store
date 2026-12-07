@@ -15,6 +15,10 @@ type BundleUpsellsSectionProps = {
   gridClassName?: string
   /** Shop bundles page: show every active bundle, not only cart upsells. */
   showAll?: boolean
+  /** standard = main Bundles page; christmas = /christmas-combos only. */
+  catalog?: 'standard' | 'christmas'
+  heading?: string
+  description?: string
 }
 
 export function BundleUpsellsSection({
@@ -23,6 +27,9 @@ export function BundleUpsellsSection({
   className,
   gridClassName,
   showAll = false,
+  catalog = 'standard',
+  heading = 'Bundle up & save',
+  description = 'Curated Gelos sets — add a full routine to your cart in one tap.',
 }: BundleUpsellsSectionProps) {
   const { items } = useCart()
   const { products, productBundles } = useProducts()
@@ -34,9 +41,9 @@ export function BundleUpsellsSection({
         products,
         productBundles,
         limit,
-        { showAll },
+        { showAll, catalog },
       ),
-    [items, products, productBundles, limit, showAll],
+    [items, products, productBundles, limit, showAll, catalog],
   )
 
   if (bundleUpsells.length === 0) {
@@ -54,12 +61,10 @@ export function BundleUpsellsSection({
           id="bundle-upsells-heading"
           className="text-base font-bold text-neutral-950 sm:text-lg"
         >
-          Bundle up &amp; save
+          {heading}
         </h2>
       </div>
-      <p className="mb-4 text-sm text-neutral-600 sm:mb-6">
-        Curated Gelos sets — add a full routine to your cart in one tap.
-      </p>
+      <p className="mb-4 text-sm text-neutral-600 sm:mb-6">{description}</p>
 
       {layout === 'carousel' ? (
         <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

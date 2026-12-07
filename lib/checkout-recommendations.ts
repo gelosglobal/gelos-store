@@ -5,6 +5,7 @@ import {
 } from '@/lib/product-tags'
 import type { Product } from '@/lib/types/product'
 import type { ProductBundle } from '@/lib/types/product-bundle'
+import { filterStorefrontBundles } from '@/lib/christmas-bundles'
 import {
   getBundleCatalogTotal,
   getResolvableBundleProductIds,
@@ -98,12 +99,20 @@ export function getCheckoutBundleUpsells(
   products: Product[],
   productBundles: ProductBundle[] = [],
   limit = 3,
-  options?: { showAll?: boolean },
+  options?: {
+    showAll?: boolean
+    /** default: standard (hides Christmas). Use christmas for the seasonal page. */
+    catalog?: 'standard' | 'christmas'
+  },
 ): CheckoutBundleOffer[] {
   const inCart = new Set(cartItems.map((item) => item.id))
+  const catalog = options?.catalog ?? 'standard'
+  const scopedBundles = filterStorefrontBundles(productBundles, catalog)
 
-  const offers = productBundles
+  const offers = scopedBundles
     .filter((bundle) => bundle.active && bundle.productIds.length > 0)
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
     .map((bundle) => productBundleToOffer(bundle, products))
     .filter((offer) => offer.productIds.length > 0)
     .filter((offer) => {
