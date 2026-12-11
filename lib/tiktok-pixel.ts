@@ -61,11 +61,96 @@ declare global {
     ttq?: {
       page?: (...args: unknown[]) => void
       track?: (event: string, params?: Record<string, unknown>) => void
+      identify?: (identity: Record<string, string>) => void
       load?: (pixelId: string) => void
     }
     TiktokAnalyticsObject?: string
     __gelosTtqQueue?: TikTokQueueItem[]
   }
+}
+
+const TIKTOK_IDENTITY_KEY = 'gelos:tiktok-identity'
+const CHECKOUT_CONTACT_KEY = 'gelos:checkout-contact'
+
+type TikTokIdentity = {
+  email?: string
+  phone_number?: string
+}
+
+function normalizeEmail(email?: string): string | undefined {
+  const value = email?.trim().toLowerCase()
+  if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return undefined
+  return value
+}
+
+/** TikTok matching expects E.164, for example +233201234567. */
+function toE164(phone?: string): string | undefined {
+  const raw = phone?.trim()
+  if (!raw) return undefined
+  let digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (!digits) return undefined
+
+  if (raw.startsWith('+') || phone?.trim().startsWith('00')) {
+    return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : undefined
+  }
+  if (digits.startsWith('233') && digits.length >= 12) return `+${digits}`
+  if (digits.startsWith('0') && digits.length === 10) return `+233${digits.slice(1)}`
+  if (digits.length === 9) return `+233${digits}`
+  if (digits.length >= 10 && digits.length <= 15) return `+${digits}`
+  return undefined
+}
+
+function readStoredIdentity(): TikTokIdentity {
+  if (typeof window === 'undefined') return {}
+  try {
+    const stored = JSON.parse(
+      window.localStorage.getItem(TIKTOK_IDENTITY_KEY) || '{}',
+    ) as TikTokIdentity
+    const contact = JSON.parse(
+      window.localStorage.getItem(CHECKOUT_CONTACT_KEY) || '{}',
+    ) as { email?: string; phone?: string }
+    return {
+      email: normalizeEmail(stored.email) || normalizeEmail(contact.email),
+      phone_number: toE164(stored.phone_number) || toE164(contact.phone),
+    }
+  } catch {
+    return {}
+  }
+}
+
+function writeStoredIdentity(identity: TikTokIdentity) {
+  try {
+    window.localStorage.setItem(TIKTOK_IDENTITY_KEY, JSON.stringify(identity))
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+export function applyTikTokIdentity() {
+  if (typeof window === 'undefined' || typeof window.ttq?.identify !== 'function') {
+    return
+  }
+  const identity = readStoredIdentity()
+  const payload: Record<string, string> = {}
+  if (identity.email) payload.email = identity.email
+  if (identity.phone_number) payload.phone_number = identity.phone_number
+  if (!payload.email && !payload.phone_number) return
+  window.ttq.identify(payload)
+}
+
+/** Remember email/phone the shopper entered so later pixel events can match them. */
+export function identifyTikTokUser(input: { email?: string; phone?: string }) {
+  if (typeof window === 'undefined' || !isTikTokPixelEnabled()) return
+  const current = readStoredIdentity()
+  const email = normalizeEmail(input.email) || current.email
+  const phone = toE164(input.phone) || current.phone_number
+  if (!email && !phone) return
+  writeStoredIdentity({
+    ...(email ? { email } : {}),
+    ...(phone ? { phone_number: phone } : {}),
+  })
+  applyTikTokIdentity()
 }
 
 export function isTikTokPixelEnabled(): boolean {
@@ -80,6 +165,7 @@ function enqueueOrTrack(
   if (typeof window === 'undefined' || !isTikTokPixelEnabled()) return
   const payload = eventId ? { ...(params ?? {}), event_id: eventId } : params
   if (typeof window.ttq?.track === 'function') {
+    applyTikTokIdentity()
     window.ttq.track(event, payload)
     return
   }
@@ -91,6 +177,7 @@ export function flushTikTokQueue() {
   if (typeof window === 'undefined' || typeof window.ttq?.track !== 'function') {
     return
   }
+  applyTikTokIdentity()
   const queued = window.__gelosTtqQueue ?? []
   window.__gelosTtqQueue = []
   for (const [event, params] of queued) {
@@ -100,6 +187,7 @@ export function flushTikTokQueue() {
 
 export function trackTikTokPageView() {
   if (typeof window === 'undefined' || !isTikTokPixelEnabled()) return
+  applyTikTokIdentity()
   window.ttq?.page?.()
 }
 

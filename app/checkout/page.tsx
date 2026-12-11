@@ -35,6 +35,7 @@ import {
 } from '@/lib/exchange-rates'
 import { hasSmileRewardFreeShipping } from '@/lib/gelos-ai/smile-reward-storage'
 import { trackInitiateCheckout, trackPurchase, trackAddPaymentInfo } from '@/lib/meta-pixel'
+import { identifyTikTokUser } from '@/lib/tiktok-pixel'
 import { getInitiateCheckoutEventId } from '@/lib/meta-event-ids'
 import { saveCheckoutDraft } from '@/lib/checkout-draft'
 import {
@@ -377,6 +378,11 @@ export default function CheckoutPage() {
     )
     trackVisitorFunnelEvent('checkout')
   }, [isHydrated, items, totals.total, locationId, location.currencyCode])
+
+  useEffect(() => {
+    if (!email.trim() && !phone.trim()) return
+    identifyTikTokUser({ email, phone })
+  }, [email, phone])
 
   useEffect(() => {
     if (!isHydrated || items.length === 0) return

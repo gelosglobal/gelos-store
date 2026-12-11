@@ -10,6 +10,7 @@ import { WhatsAppOrderButton } from '@/components/whatsapp-order-button'
 import type { CartLineItem } from '@/components/cart-provider'
 import { useLocation } from '@/components/location-provider'
 import { trackInitiateCheckout } from '@/lib/meta-pixel'
+import { identifyTikTokUser } from '@/lib/tiktok-pixel'
 import { getInitiateCheckoutEventId } from '@/lib/meta-event-ids'
 import { getOrCreateVisitorId } from '@/lib/visitor-id'
 import { convertForLocation } from '@/lib/exchange-rates'
@@ -109,7 +110,15 @@ export function CartSummaryPanel({
     const saved = readSavedContact()
     if (saved.email) setCheckoutEmail(saved.email)
     if (saved.phone) setCheckoutPhone(saved.phone)
+    if (saved.email || saved.phone) {
+      identifyTikTokUser({ email: saved.email, phone: saved.phone })
+    }
   }, [])
+
+  useEffect(() => {
+    if (!checkoutEmail.trim() && !checkoutPhone.trim()) return
+    identifyTikTokUser({ email: checkoutEmail, phone: checkoutPhone })
+  }, [checkoutEmail, checkoutPhone])
 
   const resetRedirecting = useCallback(() => {
     setIsRedirecting(false)

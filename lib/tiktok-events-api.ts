@@ -23,8 +23,15 @@ function hashEmail(email: string | undefined): string | undefined {
 }
 
 function hashPhone(phone: string | undefined): string | undefined {
-  const digits = phone?.replace(/\D/g, '') ?? ''
+  const raw = phone?.trim()
+  let digits = raw?.replace(/\D/g, '') ?? ''
+  if (digits.startsWith('00')) digits = digits.slice(2)
   if (!digits) return undefined
+  if (!raw?.startsWith('+') && digits.startsWith('0') && digits.length === 10) {
+    digits = `233${digits.slice(1)}`
+  } else if (!raw?.startsWith('+') && digits.length === 9) {
+    digits = `233${digits}`
+  }
   return sha256(`+${digits}`)
 }
 

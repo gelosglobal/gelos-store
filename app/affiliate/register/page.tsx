@@ -45,6 +45,7 @@ import {
 } from '@/lib/affiliate-registration'
 import { normalizeAffiliateCode } from '@/lib/affiliates'
 import { trackCompleteRegistration } from '@/lib/meta-pixel'
+import { identifyTikTokUser } from '@/lib/tiktok-pixel'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -221,6 +222,7 @@ export default function AffiliateRegisterPage() {
       }
       if (!res.ok) throw new Error(data.error ?? 'Failed to submit application')
 
+      identifyTikTokUser({ email, phone })
       trackCompleteRegistration('Affiliate application')
 
       setSubmittedCode(data.code ?? normalizedCode)

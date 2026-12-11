@@ -5,7 +5,9 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { isStorefrontChromeHidden } from '@/lib/dentist/portal'
 import {
+  applyTikTokIdentity,
   flushTikTokQueue,
+  identifyTikTokUser,
   isTikTokPixelEnabled,
   TIKTOK_PIXEL_ID,
   trackTikTokPageView,
@@ -15,6 +17,31 @@ export function TikTokPixel() {
   const pathname = usePathname()
   const lastTrackedPath = useRef('')
   const isFirstNavigation = useRef(true)
+
+  useEffect(() => {
+    if (!isTikTokPixelEnabled()) return
+
+    const rememberField = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof HTMLInputElement)) return
+      const type = target.type
+      const autocomplete = target.autocomplete
+      if (type === 'email' || autocomplete === 'email') {
+        identifyTikTokUser({ email: target.value })
+      }
+      if (type === 'tel' || autocomplete === 'tel' || autocomplete === 'tel-national') {
+        identifyTikTokUser({ phone: target.value })
+      }
+    }
+
+    document.addEventListener('change', rememberField, true)
+    document.addEventListener('blur', rememberField, true)
+    applyTikTokIdentity()
+    return () => {
+      document.removeEventListener('change', rememberField, true)
+      document.removeEventListener('blur', rememberField, true)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isTikTokPixelEnabled() || !pathname || isStorefrontChromeHidden(pathname)) {
@@ -41,7 +68,10 @@ export function TikTokPixel() {
     <Script
       id="tiktok-pixel"
       strategy="afterInteractive"
-      onLoad={() => flushTikTokQueue()}
+      onLoad={() => {
+        applyTikTokIdentity()
+        flushTikTokQueue()
+      }}
     >
       {`
         !function (w, d, t) {

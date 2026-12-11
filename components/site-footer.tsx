@@ -12,6 +12,7 @@ import {
 } from '@/lib/footer-links'
 import { paymentProviderLogos } from '@/lib/payment-provider-logos'
 import { trackLead } from '@/lib/meta-pixel'
+import { identifyTikTokUser } from '@/lib/tiktok-pixel'
 import { cn } from '@/lib/utils'
 
 function GelosLogo({
@@ -143,6 +144,7 @@ export function SiteFooter() {
         throw new Error(data.error ?? 'Could not subscribe right now.')
       }
 
+      identifyTikTokUser({ email })
       trackLead('Newsletter signup')
       setNewsletterEmail('')
 

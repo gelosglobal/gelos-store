@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Loader2, Mail, MessageSquare, Phone, Send, User } from 'lucide-react'
 import { toast } from 'sonner'
 import { trackContact, trackLead } from '@/lib/meta-pixel'
+import { identifyTikTokUser } from '@/lib/tiktok-pixel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,6 +39,7 @@ export default function ContactPage() {
       const data = (await res.json()) as { ok?: boolean; threadId?: string; error?: string }
       if (!res.ok) throw new Error(data.error ?? 'Failed to send message')
 
+      identifyTikTokUser({ email, phone })
       trackContact()
       trackLead('Contact form')
 
