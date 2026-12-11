@@ -103,22 +103,46 @@ export function trackTikTokPageView() {
   window.ttq?.page?.()
 }
 
+function contentId(id: string | number | undefined): string {
+  return String(id ?? '').trim()
+}
+
+/** Top-level content_id is required for Video Shopping Ads diagnostics. */
+function productIdentity(
+  items: Array<{ id: string; name?: string }>,
+  contentType: 'product' | 'product_group' = 'product',
+) {
+  const ids = items.map((item) => contentId(item.id)).filter(Boolean)
+  const name = items.find((item) => item.name?.trim())?.name?.trim()
+  return {
+    ...(ids[0] ? { content_id: ids[0] } : {}),
+    ...(ids.length ? { content_ids: ids } : {}),
+    content_type: contentType,
+    ...(name ? { content_name: name } : {}),
+  }
+}
+
 function cartPayload(
   items: TikTokPixelLineItem[],
   value: number,
   currency = 'GHS',
 ) {
   const money = toTikTokMoney(value, currency)
-  return {
-    contents: items.map((item) => ({
-      content_id: item.id,
-      content_type: 'product',
-      content_name: item.name,
+  const contents = items
+    .map((item) => ({
+      content_id: contentId(item.id),
+      content_type: 'product' as const,
+      ...(item.name ? { content_name: item.name } : {}),
       quantity: item.quantity ?? 1,
       ...(typeof item.price === 'number'
         ? { price: toTikTokMoney(item.price, currency).value }
         : {}),
-    })),
+    }))
+    .filter((item) => item.content_id)
+
+  return {
+    ...productIdentity(items),
+    contents,
     value: money.value,
     currency: money.currency,
   }
@@ -133,16 +157,16 @@ export function trackTikTokViewContent(product: {
 }) {
   const money = toTikTokMoney(product.price, product.currency)
   enqueueOrTrack('ViewContent', {
+    ...productIdentity([{ id: product.id, name: product.name }]),
     contents: [
       {
-        content_id: product.id,
+        content_id: contentId(product.id),
         content_type: 'product',
         content_name: product.name,
         quantity: 1,
         price: money.value,
       },
     ],
-    content_type: 'product',
     content_category: product.category,
     value: money.value,
     currency: money.currency,
@@ -159,9 +183,10 @@ export function trackTikTokAddToCart(product: {
   const unit = toTikTokMoney(product.price, product.currency)
   const total = toTikTokMoney(product.price * product.quantity, product.currency)
   enqueueOrTrack('AddToCart', {
+    ...productIdentity([{ id: product.id, name: product.name }]),
     contents: [
       {
-        content_id: product.id,
+        content_id: contentId(product.id),
         content_type: 'product',
         content_name: product.name,
         quantity: product.quantity,
@@ -194,13 +219,19 @@ export function trackTikTokViewCategory(input: {
   contentIds: string[]
 }) {
   enqueueOrTrack('ViewContent', {
-    content_type: 'product_group',
+    ...productIdentity(
+      input.contentIds.map((id) => ({ id })),
+      'product_group',
+    ),
     content_category: input.category,
-    contents: input.contentIds.map((id) => ({
-      content_id: id,
-      content_type: 'product',
-      quantity: 1,
-    })),
+    contents: input.contentIds
+      .map((id) => contentId(id))
+      .filter(Boolean)
+      .map((id) => ({
+        content_id: id,
+        content_type: 'product',
+        quantity: 1,
+      })),
   })
 }
 

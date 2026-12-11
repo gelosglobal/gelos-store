@@ -148,9 +148,13 @@ export async function sendTikTokPurchase(
       currency: money.currency,
       value: money.value,
       content_type: 'product',
+      ...(input.items[0]?.id
+        ? { content_id: String(input.items[0].id) }
+        : {}),
+      content_ids: input.items.map((item) => String(item.id)).filter(Boolean),
       order_id: input.orderNumber,
       contents: input.items.map((item) => ({
-        content_id: item.id,
+        content_id: String(item.id),
         content_type: 'product',
         quantity: item.quantity,
         price: toTikTokMoney(item.price, input.currency).value,
@@ -191,8 +195,12 @@ export async function sendTikTokInitiateCheckout(
       currency: money.currency,
       value: money.value,
       content_type: 'product',
+      ...(input.items[0]?.id
+        ? { content_id: String(input.items[0].id) }
+        : {}),
+      content_ids: input.items.map((item) => String(item.id)).filter(Boolean),
       contents: input.items.map((item) => ({
-        content_id: item.id,
+        content_id: String(item.id),
         content_type: 'product',
         quantity: item.quantity,
       })),
