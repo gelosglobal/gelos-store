@@ -9,6 +9,10 @@ __v0_jsx-dev-runtime.ts
 # Environment variables
 .env*.local
 
+# Local OpenWA gateway and linked WhatsApp session
+vendor/openwa/
+.openwa/
+
 # Common ignores
 node_modules
 .next/

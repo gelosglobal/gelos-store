@@ -79,6 +79,7 @@ const navSections: NavSection[] = [
         children: [
           { href: '/admin/whatsapp', label: 'Inbox' },
           { href: '/admin/whatsapp/orders', label: 'Orders' },
+          { href: '/admin/whatsapp/broadcast', label: 'Broadcast' },
         ],
       },
       { href: '/admin/affiliates', label: 'Affiliates', icon: Share2 },
