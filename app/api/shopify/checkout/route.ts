@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { sendCapiInitiateCheckout } from '@/lib/meta-conversions-api'
+import { sendTikTokInitiateCheckout } from '@/lib/tiktok-events-api'
 import { createShopifyCheckout } from '@/lib/shopify/cart'
 import { isShopifyCommerceEnabled } from '@/lib/shopify/config'
 import { readVisitorIdFromCookieHeader } from '@/lib/visitor-id'
@@ -122,6 +123,21 @@ export async function POST(request: Request) {
         customerPhone: phone,
         locationId,
         countryCode: parsed.data.countryCode,
+        externalId: visitorId,
+        eventSourceUrl: parsed.data.eventSourceUrl,
+        request,
+      })
+
+      await sendTikTokInitiateCheckout({
+        eventId: parsed.data.eventId,
+        total: parsed.data.total,
+        currency: parsed.data.currency || 'GHS',
+        items: parsed.data.items.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+        })),
+        customerEmail: email,
+        customerPhone: phone,
         externalId: visitorId,
         eventSourceUrl: parsed.data.eventSourceUrl,
         request,

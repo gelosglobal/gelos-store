@@ -26,14 +26,19 @@ export function isTikTokPixelEnabled(): boolean {
   return Boolean(TIKTOK_PIXEL_ID)
 }
 
-function enqueueOrTrack(event: string, params?: Record<string, unknown>) {
+function enqueueOrTrack(
+  event: string,
+  params?: Record<string, unknown>,
+  eventId?: string,
+) {
   if (typeof window === 'undefined' || !isTikTokPixelEnabled()) return
+  const payload = eventId ? { ...(params ?? {}), event_id: eventId } : params
   if (typeof window.ttq?.track === 'function') {
-    window.ttq.track(event, params)
+    window.ttq.track(event, payload)
     return
   }
   window.__gelosTtqQueue = window.__gelosTtqQueue || []
-  window.__gelosTtqQueue.push([event, params])
+  window.__gelosTtqQueue.push([event, payload])
 }
 
 export function flushTikTokQueue() {
@@ -201,6 +206,6 @@ export function trackTikTokPurchase(input: {
     ...cartPayload(input.items, input.value, input.currency ?? 'GHS'),
     ...(input.orderId ? { order_id: input.orderId } : {}),
   }
-  enqueueOrTrack('PlaceAnOrder', payload)
-  enqueueOrTrack('CompletePayment', payload)
+  enqueueOrTrack('PlaceAnOrder', payload, input.orderId ? `${input.orderId}:order` : undefined)
+  enqueueOrTrack('CompletePayment', payload, input.orderId)
 }

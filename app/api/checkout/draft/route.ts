@@ -6,6 +6,7 @@ import {
 } from '@/lib/build-checkout-order'
 import { upsertAbandonedCheckout } from '@/lib/db/abandoned-checkouts'
 import { sendCapiInitiateCheckout } from '@/lib/meta-conversions-api'
+import { sendTikTokInitiateCheckout } from '@/lib/tiktok-events-api'
 import { getInitiateCheckoutEventId } from '@/lib/meta-event-ids'
 
 const draftSchema = z.object({
@@ -78,6 +79,21 @@ export async function POST(request: Request) {
         locationId: parsed.data.locationId,
         externalId: parsed.data.visitorId,
         shippingAddress: parsed.data.shippingAddress?.trim(),
+        eventSourceUrl: parsed.data.eventSourceUrl,
+        request,
+      })
+
+      await sendTikTokInitiateCheckout({
+        eventId: getInitiateCheckoutEventId(parsed.data.visitorId),
+        total: totals.total,
+        currency,
+        items: parsed.data.items.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+        })),
+        customerEmail: email,
+        customerPhone: parsed.data.phone?.trim(),
+        externalId: parsed.data.visitorId,
         eventSourceUrl: parsed.data.eventSourceUrl,
         request,
       })

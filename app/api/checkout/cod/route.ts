@@ -8,6 +8,7 @@ import { createCodOrder } from '@/lib/db/orders'
 import { getMarketSettings } from '@/lib/db/market-settings'
 import { notifyOrderPlaced } from '@/lib/email/send-order-emails'
 import { sendCapiPurchase } from '@/lib/meta-conversions-api'
+import { sendTikTokPurchase } from '@/lib/tiktok-events-api'
 import { shippingDetailsFromCheckout } from '@/lib/dhl/shipping-details'
 import type { LocationId } from '@/lib/locations'
 
@@ -92,6 +93,18 @@ export async function POST(request: Request) {
       locationId: parsed.data.locationId,
       externalId: parsed.data.visitorId,
       shippingAddress,
+      eventSourceUrl: parsed.data.eventSourceUrl,
+      request,
+    })
+
+    await sendTikTokPurchase({
+      orderNumber: order.orderNumber,
+      total: totals.total,
+      currency,
+      items: localizedItems,
+      customerEmail: email,
+      customerPhone: phone,
+      externalId: parsed.data.visitorId,
       eventSourceUrl: parsed.data.eventSourceUrl,
       request,
     })

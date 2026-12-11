@@ -8,6 +8,7 @@ import {
 } from '@/lib/db/orders'
 import { notifyOrderPlaced } from '@/lib/email/send-order-emails'
 import { sendCapiPurchase } from '@/lib/meta-conversions-api'
+import { sendTikTokPurchase } from '@/lib/tiktok-events-api'
 import { parseCheckoutLineItems } from '@/lib/parse-checkout-line-items'
 import { parseShippingAddress } from '@/lib/dhl/shipping-details'
 import { countryCodeFromLocation } from '@/lib/shipping-destination'
@@ -93,6 +94,18 @@ export async function POST(request: Request) {
         customerEmail: paid.customerEmail,
         customerPhone: paid.customerPhone ?? undefined,
         shippingAddress: paid.shippingAddress ?? undefined,
+        externalId: visitorId,
+        eventSourceUrl,
+        request,
+      })
+
+      await sendTikTokPurchase({
+        orderNumber: paid.orderNumber,
+        total: paid.total,
+        currency: paid.currency,
+        items,
+        customerEmail: paid.customerEmail,
+        customerPhone: paid.customerPhone ?? undefined,
         externalId: visitorId,
         eventSourceUrl,
         request,
@@ -192,6 +205,18 @@ export async function POST(request: Request) {
       customerPhone,
       shippingAddress,
       locationId,
+      externalId: visitorId,
+      eventSourceUrl,
+      request,
+    })
+
+    await sendTikTokPurchase({
+      orderNumber: order.orderNumber,
+      total,
+      currency: payment.currency,
+      items,
+      customerEmail,
+      customerPhone,
       externalId: visitorId,
       eventSourceUrl,
       request,
