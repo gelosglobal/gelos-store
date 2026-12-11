@@ -1,5 +1,51 @@
+import { convertFromBase, hasExchangeRate, USD_TO_LOCAL } from '@/lib/exchange-rates'
+
 export const TIKTOK_PIXEL_ID =
   process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim() || 'DCCPLP3C77UA7JK9K56G'
+
+/** TikTok ROAS accepts this ISO 4217 subset. GHS is not included. */
+const TIKTOK_CURRENCIES = new Set([
+  'AED', 'ARS', 'AUD', 'BDT', 'BHD', 'BIF', 'BOB', 'BRL', 'CAD', 'CHF', 'CLP',
+  'CNY', 'COP', 'CRC', 'CZK', 'DKK', 'DZD', 'EGP', 'EUR', 'GBP', 'GTQ', 'HKD',
+  'HNL', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KES', 'KHR', 'KRW', 'KWD',
+  'KZT', 'MAD', 'MOP', 'MXN', 'MYR', 'NGN', 'NIO', 'NOK', 'NZD', 'OMR', 'PEN',
+  'PHP', 'PKR', 'PLN', 'PYG', 'QAR', 'RON', 'RUB', 'SAR', 'SEK', 'SGD', 'THB',
+  'TRY', 'TWD', 'UAH', 'USD', 'VES', 'VND', 'ZAR',
+])
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+/** Convert unsupported shopper currencies (notably GHS) to USD for TikTok. */
+export function toTikTokMoney(
+  amount: number,
+  currency?: string,
+): { value: number; currency: string } {
+  const code = currency?.trim().toUpperCase() || 'GHS'
+  if (TIKTOK_CURRENCIES.has(code)) {
+    return { value: roundMoney(amount), currency: code }
+  }
+
+  let amountInGhs = amount
+  if (code !== 'GHS') {
+    if (hasExchangeRate(code)) {
+      const unitsPerGhs = convertFromBase(1_000_000, code) / 1_000_000
+      if (unitsPerGhs > 0) amountInGhs = amount / unitsPerGhs
+    } else {
+      const localPerUsd = USD_TO_LOCAL[code]
+      const usdPerGhs = convertFromBase(1_000_000, 'USD') / 1_000_000
+      if (localPerUsd && localPerUsd > 0 && usdPerGhs > 0) {
+        amountInGhs = amount / localPerUsd / usdPerGhs
+      }
+    }
+  }
+
+  return {
+    value: convertFromBase(amountInGhs, 'USD'),
+    currency: 'USD',
+  }
+}
 
 export type TikTokPixelLineItem = {
   id: string
@@ -62,16 +108,19 @@ function cartPayload(
   value: number,
   currency = 'GHS',
 ) {
+  const money = toTikTokMoney(value, currency)
   return {
     contents: items.map((item) => ({
       content_id: item.id,
       content_type: 'product',
       content_name: item.name,
       quantity: item.quantity ?? 1,
-      ...(typeof item.price === 'number' ? { price: item.price } : {}),
+      ...(typeof item.price === 'number'
+        ? { price: toTikTokMoney(item.price, currency).value }
+        : {}),
     })),
-    value,
-    currency: currency.trim().toUpperCase() || 'GHS',
+    value: money.value,
+    currency: money.currency,
   }
 }
 
@@ -82,6 +131,7 @@ export function trackTikTokViewContent(product: {
   category?: string
   currency?: string
 }) {
+  const money = toTikTokMoney(product.price, product.currency)
   enqueueOrTrack('ViewContent', {
     contents: [
       {
@@ -89,13 +139,13 @@ export function trackTikTokViewContent(product: {
         content_type: 'product',
         content_name: product.name,
         quantity: 1,
-        price: product.price,
+        price: money.value,
       },
     ],
     content_type: 'product',
     content_category: product.category,
-    value: product.price,
-    currency: product.currency?.trim().toUpperCase() || 'GHS',
+    value: money.value,
+    currency: money.currency,
   })
 }
 
@@ -106,6 +156,8 @@ export function trackTikTokAddToCart(product: {
   quantity: number
   currency?: string
 }) {
+  const unit = toTikTokMoney(product.price, product.currency)
+  const total = toTikTokMoney(product.price * product.quantity, product.currency)
   enqueueOrTrack('AddToCart', {
     contents: [
       {
@@ -113,11 +165,11 @@ export function trackTikTokAddToCart(product: {
         content_type: 'product',
         content_name: product.name,
         quantity: product.quantity,
-        price: product.price,
+        price: unit.value,
       },
     ],
-    value: product.price * product.quantity,
-    currency: product.currency?.trim().toUpperCase() || 'GHS',
+    value: total.value,
+    currency: total.currency,
   })
 }
 
@@ -170,9 +222,13 @@ export function trackTikTokSubscribe(input?: {
   value?: number
   currency?: string
 }) {
+  const money =
+    typeof input?.value === 'number'
+      ? toTikTokMoney(input.value, input.currency)
+      : { value: undefined, currency: toTikTokMoney(0, input?.currency).currency }
   enqueueOrTrack('Subscribe', {
-    ...(typeof input?.value === 'number' ? { value: input.value } : {}),
-    currency: input?.currency?.trim().toUpperCase() || 'GHS',
+    ...(typeof money.value === 'number' ? { value: money.value } : {}),
+    currency: money.currency,
   })
 }
 

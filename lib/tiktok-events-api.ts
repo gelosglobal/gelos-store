@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import type { CheckoutLineItem } from '@/lib/checkout'
 import { getPublicAppUrl } from '@/lib/env'
-import { TIKTOK_PIXEL_ID } from '@/lib/tiktok-pixel'
+import { TIKTOK_PIXEL_ID, toTikTokMoney } from '@/lib/tiktok-pixel'
 
 const EVENTS_API_URL = 'https://business-api.tiktok.com/open_api/v1.3/event/track/'
 
@@ -135,6 +135,7 @@ export async function sendTikTokPurchase(
   const value = Number(input.total)
   if (!Number.isFinite(value) || value < 0) return false
 
+  const money = toTikTokMoney(value, input.currency)
   return sendTikTokEvent({
     event: 'CompletePayment',
     eventId: input.orderNumber,
@@ -144,15 +145,15 @@ export async function sendTikTokPurchase(
     phone: input.customerPhone,
     externalId: input.externalId,
     properties: {
-      currency: input.currency.toUpperCase(),
-      value,
+      currency: money.currency,
+      value: money.value,
       content_type: 'product',
       order_id: input.orderNumber,
       contents: input.items.map((item) => ({
         content_id: item.id,
         content_type: 'product',
         quantity: item.quantity,
-        price: item.price,
+        price: toTikTokMoney(item.price, input.currency).value,
       })),
     },
   })
@@ -177,6 +178,7 @@ export async function sendTikTokInitiateCheckout(
   const value = Number(input.total)
   if (!Number.isFinite(value) || value < 0) return false
 
+  const money = toTikTokMoney(value, input.currency)
   return sendTikTokEvent({
     event: 'InitiateCheckout',
     eventId: input.eventId,
@@ -186,8 +188,8 @@ export async function sendTikTokInitiateCheckout(
     phone: input.customerPhone,
     externalId: input.externalId,
     properties: {
-      currency: input.currency.toUpperCase(),
-      value,
+      currency: money.currency,
+      value: money.value,
       content_type: 'product',
       contents: input.items.map((item) => ({
         content_id: item.id,
