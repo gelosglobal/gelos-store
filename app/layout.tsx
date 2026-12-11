@@ -11,6 +11,7 @@ import { ProductsProvider } from '@/components/products-provider'
 import { StorefrontChatDock } from '@/components/storefront-chat-dock'
 import { LiveVisitorsTracker } from '@/components/live-visitors-tracker'
 import { MetaPixel } from '@/components/meta-pixel'
+import { TikTokPixel } from '@/components/tiktok-pixel'
 import { MetaParamBuilder } from '@/components/meta-param-builder'
 import { SiteNavbar } from '@/components/site-navbar'
 import { SiteFooterShell } from '@/components/site-footer-shell'
@@ -73,6 +74,7 @@ export default function RootLayout({
               <SiteNavbar />
               <LiveVisitorsTracker />
               <MetaPixel />
+              <TikTokPixel />
               <MetaParamBuilder />
               {children}
               <SiteFooterShell />

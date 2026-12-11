@@ -168,7 +168,7 @@ export const privacySections: LegalSection[] = [
     title: '6. Cookies & analytics',
     paragraphs: [
       'We use cookies and similar technologies to keep the site working, remember preferences, and understand how visitors use our pages.',
-      'Marketing pixels (such as Meta Pixel) may be used to measure advertising performance. You can control cookies through your browser settings; disabling cookies may affect some site features.',
+      'Marketing pixels (such as Meta Pixel and TikTok Pixel) may be used to measure advertising performance. You can control cookies through your browser settings; disabling cookies may affect some site features.',
     ],
   },
   {

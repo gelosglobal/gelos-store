@@ -1,3 +1,19 @@
+import {
+  trackTikTokAddPaymentInfo,
+  trackTikTokAddToCart,
+  trackTikTokCompleteRegistration,
+  trackTikTokContact,
+  trackTikTokInitiateCheckout,
+  trackTikTokLead,
+  trackTikTokPurchase,
+  trackTikTokSchedule,
+  trackTikTokSearch,
+  trackTikTokSubscribe,
+  trackTikTokViewCart,
+  trackTikTokViewCategory,
+  trackTikTokViewContent,
+} from '@/lib/tiktok-pixel'
+
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim()
 
 export type MetaPixelLineItem = {
@@ -79,6 +95,7 @@ export function trackViewContent(product: {
     currency: normalizeMetaCurrency(product.currency),
     content_category: product.category,
   })
+  trackTikTokViewContent(product)
 }
 
 export function trackAddToCart(product: {
@@ -97,6 +114,7 @@ export function trackAddToCart(product: {
     contents: [{ id: product.id, quantity: product.quantity }],
     num_items: product.quantity,
   })
+  trackTikTokAddToCart(product)
 }
 
 export function trackInitiateCheckout(
@@ -110,6 +128,7 @@ export function trackInitiateCheckout(
     cartEventPayload(items, value, currency),
     eventId ? { eventID: eventId } : undefined,
   )
+  trackTikTokInitiateCheckout(items, value, currency)
 }
 
 export function trackViewCart(
@@ -118,6 +137,7 @@ export function trackViewCart(
   currency = 'GHS',
 ) {
   trackMetaCustomEvent('ViewCart', cartEventPayload(items, value, currency))
+  trackTikTokViewCart(items, value, currency)
 }
 
 export function trackViewCategory(input: {
@@ -130,22 +150,26 @@ export function trackViewCategory(input: {
     content_type: 'product',
     num_items: input.contentIds.length,
   })
+  trackTikTokViewCategory(input)
 }
 
 export function trackSearch(searchString: string) {
   trackMetaEvent('Search', {
     search_string: searchString,
   })
+  trackTikTokSearch(searchString)
 }
 
 export function trackContact() {
   trackMetaEvent('Contact')
+  trackTikTokContact()
 }
 
 export function trackLead(contentName?: string) {
   trackMetaEvent('Lead', {
     ...(contentName ? { content_name: contentName } : {}),
   })
+  trackTikTokLead(contentName)
 }
 
 export function trackSubscribe(input?: {
@@ -169,6 +193,7 @@ export function trackSubscribe(input?: {
     currency,
     predicted_ltv: predictedLtv,
   })
+  trackTikTokSubscribe({ value, currency })
 }
 
 function normalizeMetaCurrency(currency?: string): string {
@@ -189,12 +214,14 @@ export function trackSchedule(contentName?: string) {
   trackMetaEvent('Schedule', {
     ...(contentName ? { content_name: contentName } : {}),
   })
+  trackTikTokSchedule(contentName)
 }
 
 export function trackCompleteRegistration(contentName?: string) {
   trackMetaEvent('CompleteRegistration', {
     ...(contentName ? { content_name: contentName } : {}),
   })
+  trackTikTokCompleteRegistration(contentName)
 }
 
 export function trackAddPaymentInfo(
@@ -207,6 +234,7 @@ export function trackAddPaymentInfo(
     ...cartEventPayload(items, value, currency),
     ...(paymentMethod ? { payment_method: paymentMethod } : {}),
   })
+  trackTikTokAddPaymentInfo(items, value, currency)
 }
 
 export function trackPurchase(input: {
@@ -228,4 +256,5 @@ export function trackPurchase(input: {
     },
     input.orderId ? { eventID: input.orderId } : undefined,
   )
+  trackTikTokPurchase(input)
 }
